@@ -45136,9 +45136,7 @@ local function joinSpot()
             end
             return false
         end
-        if not waitingOccupied then
-            say("PB teleport doesn't work (causes stutter) - disabled."); return
-        end
+        -- PB teleport disabled (stutter): walk to the spot instead.
         if waitingOccupied then
             say("Walking up to the occupied spot; waiting for it to open.")
             while alive and session == walkGeneration and state.waitForOccupied and spot.part.Parent and gameCharacter(player) == character do
@@ -45160,7 +45158,7 @@ local function joinSpot()
                     end
                 else
                     if not tpCompleted then
-                        say("PB teleport doesn't work (causes stutter) - disabled."); return
+                        tpCompleted=true
                     end
                     if tryJoinNearby() then say("Joined the spot."); return end
                     releaseWalkInput()
@@ -45333,11 +45331,11 @@ toggle("Wait Beside Occupied Spot", "waitForOccupied", function(on)
     stopWalking(); lastAttempt = -math.huge
     say(on and "If no open spot is found, wait beside an occupied one." or "Occupied-spot waiting off.")
 end)
-toggle("Auto Join Spot (BROKEN)", "autoSpot", function(on)
+toggle("Auto Join Spot", "autoSpot", function(on)
     if not on then stopWalking() end
     say(on and "Searching for a visible open spot to walk to." or "Auto Join Spot off.")
 end)
-action("Join Open Spot Once (BROKEN)", function() lastAttempt = -math.huge; task.spawn(joinSpot) end)
+action("Join Open Spot Once", function() lastAttempt = -math.huge; task.spawn(joinSpot) end)
 toggle("Show Join Spots", "spotHighlight", function(on) if not on then clearSpotVisuals() end end)
 action("Copy Spot Info", function()
     local found = findSpots(); local details = {}
@@ -74668,9 +74666,7 @@ local function joinSpot()
             end
             return false
         end
-        if not waitingOccupied then
-            say("PB teleport doesn't work (causes stutter) - disabled."); return
-        end
+        -- PB teleport disabled (stutter): walk to the spot instead.
         if waitingOccupied then
             say("Walking up to the occupied spot; waiting for it to open.")
             while alive and session == walkGeneration and state.waitForOccupied and spot.part.Parent and gameCharacter(player) == character do
@@ -74692,7 +74688,7 @@ local function joinSpot()
                     end
                 else
                     if not tpCompleted then
-                        say("PB teleport doesn't work (causes stutter) - disabled."); return
+                        tpCompleted=true
                     end
                     if tryJoinNearby() then say("Joined the spot."); return end
                     releaseWalkInput()
@@ -74908,11 +74904,11 @@ toggle("Wait Beside Occupied Spot", "waitForOccupied", function(on)
     stopWalking(); lastAttempt = -math.huge
     say(on and "If no open spot is found, wait beside an occupied one." or "Occupied-spot waiting off.")
 end)
-toggle("Auto Join Spot (BROKEN)", "autoSpot", function(on)
+toggle("Auto Join Spot", "autoSpot", function(on)
     if not on then stopWalking() end
     say(on and "Searching for a visible open spot to walk to." or "Auto Join Spot off.")
 end)
-action("Join Open Spot Once (BROKEN)", function() lastAttempt = -math.huge; task.spawn(joinSpot) end)
+action("Join Open Spot Once", function() lastAttempt = -math.huge; task.spawn(joinSpot) end)
 toggle("Show Join Spots", "spotHighlight", function(on) if not on then clearSpotVisuals() end end)
 toggle("Player ESP", "playerESP", function(on) if not on then clearESP() end end)
 toggle("Show Basketball", "ballESP", function(on) if not on then clearBalls() end end)
