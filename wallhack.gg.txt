@@ -6721,7 +6721,7 @@ function Court.rims(): { any }
             end
         end
     end
-    rimWait = if rimCache[1] then 0.5 else math.min(rimWait * 1.5, 4)
+    rimWait = if rimCache[1] then 2 else math.min(rimWait * 1.5, 4)
     nextRimScan = now + rimWait
     return rimCache
 end
@@ -13560,6 +13560,7 @@ function Interface.build(ui: any, actions: { [string]: any }?)
         local nameLike = string.find(string.lower(obj.Name), "name", 1, true) ~= nil
         return (text == owner.Name or text == owner.DisplayName) or (billboard ~= nil and nameLike)
     end
+    local lastDisplayWalk=0
     local function refreshLocalDisplayOptions()
         local shared = (type(getgenv) == "function" and getgenv() or _G).PBSharedDisplay or {}
         local hideNames = ui:get("HideEveryoneNames") == true or shared.HideEveryoneNames == true
@@ -13584,7 +13585,8 @@ function Interface.build(ui: any, actions: { [string]: any }?)
             end
         end
         local localGui = localDisplayPlayer and localDisplayPlayer:FindFirstChildOfClass("PlayerGui")
-        if localGui and (unlockPreview or next(unlockPreviewRecords) ~= nil) then
+        if localGui and os.clock()-lastDisplayWalk>=2 and (unlockPreview or next(unlockPreviewRecords) ~= nil) then
+            lastDisplayWalk=os.clock()
             for _, obj in ipairs(localGui:GetDescendants()) do
                 if obj:IsA("GuiObject") then
                     local tag = string.lower(obj.Name)
@@ -13608,7 +13610,8 @@ function Interface.build(ui: any, actions: { [string]: any }?)
             end
         end
         local visualMoney = ui:get("VisualMoney") == true or shared.VisualMoney == true
-        if visualMoney and localGui then
+        if visualMoney and localGui and os.clock()-lastDisplayWalk>=2 then
+            lastDisplayWalk=os.clock()
             local coins = tostring(math.floor(tonumber(ui:get("VisualCoins")) or tonumber(shared.VisualCoins) or 999999999))
             local tickets = tostring(math.floor(tonumber(ui:get("VisualTickets")) or tonumber(shared.VisualTickets) or 999999999))
             for _, obj in ipairs(localGui:GetDescendants()) do
@@ -13647,7 +13650,8 @@ function Interface.build(ui: any, actions: { [string]: any }?)
             end
         end
 
-        if changeOverall and localDisplayPlayer then
+        if changeOverall and localDisplayPlayer and os.clock()-lastDisplayWalk>=2 then
+            lastDisplayWalk=os.clock()
             local gui = localDisplayPlayer:FindFirstChildOfClass("PlayerGui")
             if gui then
                 for _, obj in ipairs(gui:GetDescendants()) do
@@ -14027,7 +14031,7 @@ modules["boost2v2"] = function(import)
             -- normalization per instance -- every 0.5s per player, which
             -- caused periodic lag spikes.
             local lastDeep=deepScanAt[p.UserId]
-            if lastDeep and os.clock()-lastDeep<2 then return nil end
+            if lastDeep and os.clock()-lastDeep<2+(p.UserId%2) then return nil end
             deepScanAt[p.UserId]=os.clock()
             -- Tier 3: personal ValueBases inside this character model only
             -- (a character model cannot contain the local scoreboard GUI).
@@ -14084,6 +14088,7 @@ modules["boost2v2"] = function(import)
         local boardFallbackAt=0
         local boardCacheSig=nil
         local boardCache={}
+        local boardOwnerCache={}
         local function boardSnapshot(scan)
             local now=os.clock()
             local sig=""
@@ -14093,7 +14098,7 @@ modules["boost2v2"] = function(import)
                     local parts={};for _,e in ipairs(scan.allies) do parts[#parts+1]=tostring(e.id) end;sig=table.concat(parts,",")
                 end
             end
-            if now-boardCacheAt<1 and sig==boardCacheSig then return boardCache end
+            if now-boardCacheAt<2 and sig==boardCacheSig then return boardCache end
             boardCacheAt=now;boardCacheSig=sig;boardCache={}
             local pg=player:FindFirstChildOfClass("PlayerGui")
             if not pg or not scan or not scan.allies then return boardCache end
@@ -14156,7 +14161,7 @@ modules["boost2v2"] = function(import)
             local roots={}
             for _,r in ipairs(boardRootsCache) do if r.Parent and r:IsDescendantOf(pg) then table.insert(roots,r) end end
             if #roots==0 or #roots<#boardRootsCache or now-boardRootsAt>=10 then
-                boardRootsAt=now;boardRootsCache={}
+                boardRootsAt=now;boardRootsCache={};boardOwnerCache={}
                 for _,root in ipairs(pg:GetDescendants()) do
                     local n=norm(root.Name)
                     if root:IsA("GuiObject") and (n=="scoreboard" or n=="boxscore" or n=="gamestats" or n=="matchstats" or n=="matchscoreboard") then table.insert(roots,root);table.insert(boardRootsCache,root) end
@@ -14164,8 +14169,9 @@ modules["boost2v2"] = function(import)
             end
             for _,root in ipairs(roots) do
                 for _,item in ipairs(root:GetDescendants()) do
-                    local oid=ownerOf(item)
-                    if oid and boardCache[oid]==nil then fromLabel(item,oid) end
+                    local oid=boardOwnerCache[item]
+                    if oid==nil then oid=ownerOf(item) or false;boardOwnerCache[item]=oid end
+                    if oid and oid~=false and boardCache[oid]==nil then fromLabel(item,oid) end
                 end
             end
             -- Fallback pass only when no scoreboard roots exist at all
@@ -14174,8 +14180,9 @@ modules["boost2v2"] = function(import)
             if anyMissing and (#roots==0 or now-boardFallbackAt>=5) then
                 boardFallbackAt=now
                 for _,item in ipairs(pg:GetDescendants()) do
-                    local oid=ownerOf(item)
-                    if oid and boardCache[oid]==nil then fromLabel(item,oid) end
+                    local oid=boardOwnerCache[item]
+                    if oid==nil then oid=ownerOf(item) or false;boardOwnerCache[item]=oid end
+                    if oid and oid~=false and boardCache[oid]==nil then fromLabel(item,oid) end
                 end
             end
             return boardCache
@@ -14521,6 +14528,7 @@ local function applyPoints(mine,mate)
             end
             return nil
         end
+        local lastGradeWalk=0
         gradeUiPoints=function()
             -- Live HUD points for the LOCAL player (from dump + proof
             -- screenshot): GradeUI Points updates the instant a bucket
@@ -14534,7 +14542,8 @@ local function applyPoints(mine,mate)
             local v=label and tonumber(label.Text)
             if v~=nil then return v end
             node=gui and gui:FindFirstChild("GradeUI")
-            if node and node.GetDescendants then
+            if node and node.GetDescendants and os.clock()-lastGradeWalk>=2 then
+                lastGradeWalk=os.clock()
                 for _,d in ipairs(node:GetDescendants()) do
                     if d.Name=="Points" and d:IsA("TextLabel") then
                         local n2=tonumber(d.Text)
@@ -15580,7 +15589,7 @@ local function openPoint(root, hoop, zone, floor, avoidPoint)
             if autoPlayTwoPoint then
                 radius=math.clamp(offset+projection-5,14,22)
             else
-                radius=math.clamp(offset+projection+1,23,39)
+                radius=math.clamp(offset+projection+1,23,28)
             end
         end
         local point=Vector3.new(hoop.X+direction.X*radius,root.Position.Y,hoop.Z+direction.Z*radius)
@@ -15597,20 +15606,20 @@ local function openPoint(root, hoop, zone, floor, avoidPoint)
                 local z=zone.CFrame:PointToObjectSpace(candidate)
                 local f=floor.CFrame:PointToObjectSpace(candidate)
                 if (math.abs(z.X)>zone.Size.X/2+2 or math.abs(z.Z)>zone.Size.Z/2+2)
-                    and math.abs(f.X)<=floor.Size.X/2-9 and math.abs(f.Z)<=floor.Size.Z/2-9 then found=candidate;break end
+                    and math.abs(f.X)<=floor.Size.X/2-5 and math.abs(f.Z)<=floor.Size.Z/2-5 then found=candidate;break end
             end
             point=found
         end
         local inside=point~=nil
         if floor and point then
             local localPoint=floor.CFrame:PointToObjectSpace(point)
-            local margin=(autoPlayMode or farmMode=="play") and 9 or 3
+            local margin=(autoPlayMode or farmMode=="play") and 5 or 3
             inside=math.abs(localPoint.X)<=floor.Size.X/2-margin and math.abs(localPoint.Z)<=floor.Size.Z/2-margin
         end
         if inside and (not avoidPoint or horizontalDistance(point,avoidPoint)>7) then
             local space=30
             for _,pos in ipairs(defenders) do space=math.min(space,horizontalDistance(point,pos)) end
-            local score=math.min(space,22)*2-horizontalDistance(root.Position,point)*0.6
+            local score=math.min(space,22)*2-horizontalDistance(root.Position,point)*3-math.max(0,horizontalDistance(point,hoop)-28)*6
             if not bestScore or score>bestScore then best,bestScore=point,score end
         end
     end
@@ -16097,6 +16106,7 @@ task.spawn(function()
             if not cand then return false end
             if horizontalDistance(cand,mp)<11 then return false end
             if origFar~=nil and (horizontalDistance(cand,hoopPos)>22)~=origFar then return false end
+            if hoopPos and horizontalDistance(point,hoopPos)<=30 and horizontalDistance(cand,hoopPos)>30 then return false end
             return true
         end
         if hoopPos then
