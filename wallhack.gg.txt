@@ -45007,6 +45007,15 @@ local function startJoinTB3SwimLoop()
     end)
 end
 local function teleportJoinSpotTB3(root,targetPosition,character,session)
+    do
+        local g = (type(getgenv) == "function" and getgenv()) or _G
+        local now = os.clock()
+        if not g.__PBTPNoticeAt or now - g.__PBTPNoticeAt > 6 then
+            g.__PBTPNoticeAt = now
+            pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title = "oregonn.fun", Text = "PB teleport doesn't work (causes stutter) - disabled.", Duration = 5}) end)
+        end
+        return false
+    end
     local char=root and root.Parent
     local hum=char and char:FindFirstChildOfClass("Humanoid")
     if not hum or not root or not targetPosition or not root.Parent then return false end
@@ -45118,11 +45127,7 @@ local function joinSpot()
             return false
         end
         if not waitingOccupied then
-            say("TB3 teleporting to the open join spot...")
-            if not teleportJoinSpotTB3(r,spot.part.Position+Vector3.new(0,2,0),character,session) then
-                say("TB3 join-spot teleport failed or was cancelled."); return
-            end
-            tpCompleted=true
+            say("PB teleport doesn't work (causes stutter) - disabled."); return
         end
         if waitingOccupied then
             say("Walking up to the occupied spot; waiting for it to open.")
@@ -45145,11 +45150,7 @@ local function joinSpot()
                     end
                 else
                     if not tpCompleted then
-                        say("Spot opened; teleporting with TB3...")
-                        if not teleportJoinSpotTB3(r,spot.part.Position+Vector3.new(0,2,0),character,session) then
-                            say("TB3 join-spot teleport failed or was cancelled."); return
-                        end
-                        tpCompleted=true
+                        say("PB teleport doesn't work (causes stutter) - disabled."); return
                     end
                     if tryJoinNearby() then say("Joined the spot."); return end
                     releaseWalkInput()
@@ -45274,7 +45275,7 @@ end
 local function detectBalls()
     local found = {}
     local folder = workspace:FindFirstChild("Basketballs")
-    local objects = folder and folder:GetDescendants() or workspace:GetDescendants()
+    local objects = folder and folder:GetDescendants() or {}
     for _, object in ipairs(objects) do
         if object:IsA("BasePart") then
             local name = object.Name:lower():gsub("[%s_%-]", "")
@@ -45322,11 +45323,11 @@ toggle("Wait Beside Occupied Spot", "waitForOccupied", function(on)
     stopWalking(); lastAttempt = -math.huge
     say(on and "If no open spot is found, wait beside an occupied one." or "Occupied-spot waiting off.")
 end)
-toggle("Auto Join Spot", "autoSpot", function(on)
+toggle("Auto Join Spot (BROKEN)", "autoSpot", function(on)
     if not on then stopWalking() end
     say(on and "Searching for a visible open spot to walk to." or "Auto Join Spot off.")
 end)
-action("Join Open Spot Once", function() lastAttempt = -math.huge; task.spawn(joinSpot) end)
+action("Join Open Spot Once (BROKEN)", function() lastAttempt = -math.huge; task.spawn(joinSpot) end)
 toggle("Show Join Spots", "spotHighlight", function(on) if not on then clearSpotVisuals() end end)
 action("Copy Spot Info", function()
     local found = findSpots(); local details = {}
@@ -45354,7 +45355,7 @@ toggle("Infinite Jump", "infiniteJump")
 toggle("Walk Speed", "speed", function(on) local _, h = root(); if not on and h and owned[h] then h.WalkSpeed = owned[h]; owned[h] = nil end end)
 action("Speed: 24 / 32 / 40", function() state.speedValue = state.speedValue == 24 and 32 or (state.speedValue == 32 and 40 or 24); say("Walk speed set to " .. state.speedValue .. ".") end)
 action("Reset Camera", function() local _, h = root(); local camera = workspace.CurrentCamera; if h and camera then camera.CameraType = Enum.CameraType.Custom; camera.CameraSubject = h; say("Camera reset.") end end)
-action("Rejoin Server", function() game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, game.JobId, player) end)
+action("Rejoin Server (BROKEN)", function() say("PB teleport doesn't work (causes stutter) - disabled.") end)
 connect(player.Idled, function() if state.antiAfk then pcall(function() VirtualUser:CaptureController(); VirtualUser:ClickButton2(Vector2.new(0, 0)) end) end end)
 connect(UIS.JumpRequest, function() if state.infiniteJump then local _, h = root(); if h then h:ChangeState(Enum.HumanoidStateType.Jumping) end end end)
 local function cleanup()
@@ -50595,13 +50596,25 @@ local function looseBall(root)
         end
     end
     -- Some rounds parent the loose ball outside the usual folder; search named ball parts as fallback.
-    if not best and os.clock()-(looseBall._fullAt or -9)>=1.5 then
+    -- Shallow two-level scan only, every 4s max: a full
+    -- workspace:GetDescendants() plus a name-normalize per part hitched
+    -- the game every ~1.5s whenever no loose ball was in range.
+    if not best and os.clock()-(looseBall._fullAt or -9)>=4 then
         looseBall._fullAt=os.clock()
-        for _,object in ipairs(workspace:GetDescendants()) do
-            if object:IsA("BasePart") then
-                local name=object.Name:lower():gsub("[%s_%-]","")
-                if name=="basketball" or name=="ball" or name=="propball" then consider(object) end
+        local function considerNamed(part)
+            if not part:IsA("BasePart") then return end
+            local name=part.Name:lower():gsub("[%s_%-]","")
+            if name=="basketball" or name=="ball" or name=="propball" then consider(part) end
+        end
+        for _,child in ipairs(workspace:GetChildren()) do
+            considerNamed(child)
+            if not best then
+                for _,grandchild in ipairs(child:GetChildren()) do
+                    considerNamed(grandchild)
+                    if best then break end
+                end
             end
+            if best then break end
         end
     end
     cachedLooseBall=best
@@ -74498,6 +74511,15 @@ local function startJoinTB3SwimLoop()
     end)
 end
 local function teleportJoinSpotTB3(root,targetPosition,character,session)
+    do
+        local g = (type(getgenv) == "function" and getgenv()) or _G
+        local now = os.clock()
+        if not g.__PBTPNoticeAt or now - g.__PBTPNoticeAt > 6 then
+            g.__PBTPNoticeAt = now
+            pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title = "oregonn.fun", Text = "PB teleport doesn't work (causes stutter) - disabled.", Duration = 5}) end)
+        end
+        return false
+    end
     local char=root and root.Parent
     local hum=char and char:FindFirstChildOfClass("Humanoid")
     if not hum or not root or not targetPosition or not root.Parent then return false end
@@ -74637,11 +74659,7 @@ local function joinSpot()
             return false
         end
         if not waitingOccupied then
-            say("TB3 teleporting to the open join spot...")
-            if not teleportJoinSpotTB3(r,spot.part.Position+Vector3.new(0,2,0),character,session) then
-                say("TB3 join-spot teleport failed or was cancelled."); return
-            end
-            tpCompleted=true
+            say("PB teleport doesn't work (causes stutter) - disabled."); return
         end
         if waitingOccupied then
             say("Walking up to the occupied spot; waiting for it to open.")
@@ -74664,11 +74682,7 @@ local function joinSpot()
                     end
                 else
                     if not tpCompleted then
-                        say("Spot opened; teleporting with TB3...")
-                        if not teleportJoinSpotTB3(r,spot.part.Position+Vector3.new(0,2,0),character,session) then
-                            say("TB3 join-spot teleport failed or was cancelled."); return
-                        end
-                        tpCompleted=true
+                        say("PB teleport doesn't work (causes stutter) - disabled."); return
                     end
                     if tryJoinNearby() then say("Joined the spot."); return end
                     releaseWalkInput()
@@ -74793,7 +74807,7 @@ end
 local function detectBalls()
     local found = {}
     local folder = workspace:FindFirstChild("Basketballs")
-    local objects = folder and folder:GetDescendants() or workspace:GetDescendants()
+    local objects = folder and folder:GetDescendants() or {}
     for _, object in ipairs(objects) do
         if object:IsA("BasePart") then
             local name = object.Name:lower():gsub("[%s_%-]", "")
@@ -74884,11 +74898,11 @@ toggle("Wait Beside Occupied Spot", "waitForOccupied", function(on)
     stopWalking(); lastAttempt = -math.huge
     say(on and "If no open spot is found, wait beside an occupied one." or "Occupied-spot waiting off.")
 end)
-toggle("Auto Join Spot", "autoSpot", function(on)
+toggle("Auto Join Spot (BROKEN)", "autoSpot", function(on)
     if not on then stopWalking() end
     say(on and "Searching for a visible open spot to walk to." or "Auto Join Spot off.")
 end)
-action("Join Open Spot Once", function() lastAttempt = -math.huge; task.spawn(joinSpot) end)
+action("Join Open Spot Once (BROKEN)", function() lastAttempt = -math.huge; task.spawn(joinSpot) end)
 toggle("Show Join Spots", "spotHighlight", function(on) if not on then clearSpotVisuals() end end)
 toggle("Player ESP", "playerESP", function(on) if not on then clearESP() end end)
 toggle("Show Basketball", "ballESP", function(on) if not on then clearBalls() end end)
@@ -74897,7 +74911,7 @@ toggle("Infinite Jump", "infiniteJump")
 toggle("Walk Speed", "speed", function(on) local _, h = root(); if not on and h and owned[h] then h.WalkSpeed = owned[h]; owned[h] = nil end end)
 action("Speed: 24 / 32 / 40", function() state.speedValue = state.speedValue == 24 and 32 or (state.speedValue == 32 and 40 or 24); say("Walk speed set to " .. state.speedValue .. ".") end)
 action("Reset Camera", function() local _, h = root(); local camera = workspace.CurrentCamera; if h and camera then camera.CameraType = Enum.CameraType.Custom; camera.CameraSubject = h; say("Camera reset.") end end)
-action("Rejoin Server", function() game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, game.JobId, player) end)
+action("Rejoin Server (BROKEN)", function() say("PB teleport doesn't work (causes stutter) - disabled.") end)
 connect(RunService.Heartbeat,function()
     if not alive or os.clock()-awayLast<.25 then return end
     awayLast=os.clock()
@@ -80212,13 +80226,25 @@ local function looseBall(root)
         end
     end
     -- Some rounds parent the loose ball outside the usual folder; search named ball parts as fallback.
-    if not best and os.clock()-(looseBall._fullAt or -9)>=1.5 then
+    -- Shallow two-level scan only, every 4s max: a full
+    -- workspace:GetDescendants() plus a name-normalize per part hitched
+    -- the game every ~1.5s whenever no loose ball was in range.
+    if not best and os.clock()-(looseBall._fullAt or -9)>=4 then
         looseBall._fullAt=os.clock()
-        for _,object in ipairs(workspace:GetDescendants()) do
-            if object:IsA("BasePart") then
-                local name=object.Name:lower():gsub("[%s_%-]","")
-                if name=="basketball" or name=="ball" or name=="propball" then consider(object) end
+        local function considerNamed(part)
+            if not part:IsA("BasePart") then return end
+            local name=part.Name:lower():gsub("[%s_%-]","")
+            if name=="basketball" or name=="ball" or name=="propball" then consider(part) end
+        end
+        for _,child in ipairs(workspace:GetChildren()) do
+            considerNamed(child)
+            if not best then
+                for _,grandchild in ipairs(child:GetChildren()) do
+                    considerNamed(grandchild)
+                    if best then break end
+                end
             end
+            if best then break end
         end
     end
     cachedLooseBall=best
@@ -107759,14 +107785,20 @@ end
 ]============]
 -- Bundled TB3 script. The former external URL now returns the loader itself.
 local OREGONN_TB3 = [====================[
--- One teleport for every button. Instant plant the way the join-spot
--- teleport does (wait for the LastACPos check to clear, swim loop holding
--- FallingDown, proxy+root set for 3 frames), then HOLD the character at
--- the spot while dragging the server-side character over too: proxy
--- velocity writes (glide method) plus MoveDirection remote at walking
--- speed. The game syncs your character back to the server character after
--- about a second; once that character has arrived at the goal there is
--- nothing left to sync back to. The goal height is snapped to the floor.
+-- One teleport for every button. The client character alone does not
+-- stick: the game syncs it back to the server-side character (the Aero
+-- proxy) after about a second, and the first step you walk re-syncs
+-- instantly. So drag BOTH characters to the goal with live inputs,
+-- every frame, until the server-side character arrives: real WASD
+-- keys (resolved against the camera, like the game's own walker)
+-- drive the local character, the MoveDirection heading remote (unit
+-- world vector, fired per physics tick like real walking) plus a
+-- mover velocity write (boosted hard, scaled by distance so far
+-- targets land near-instantly and close ones brake gently) drive
+-- the server-side character, with your character glued to it so
+-- you arrive together. Then settle with the
+-- join-spot plant (LastACPos wait, swim loop, proxy+root set for 3
+-- frames). The goal height is snapped to the floor.
 getgenv().OregonnTB3Tp = function(target)
     local lp = game:GetService("Players").LocalPlayer
     local char = lp.Character
@@ -107930,78 +107962,157 @@ getgenv().OregonnTB3Tp = function(target)
     end)
     say(("Teleporting there: %d studs."):format(math.floor((goal - root.Position).Magnitude)))
 
-    local arrived = there()
-    if not arrived and active() then
-        tryPlant()
-        task.wait(0.4)
-        arrived = there()
+    env.SwimMethod = false
+    pcall(function() hum:ChangeState(Enum.HumanoidStateType.GettingUp) end)
+    local function proxyPos()
+        local p = findProxy()
+        if p and p.Parent then return p.Position end
+        local gp = glidePart
+        if gp and gp.Parent then return gp.Position end
+        return root.Position
     end
-    if active() then
-        -- Freeze at the goal for a minute: stay pinned (FallingDown via
-        -- the swim loop) while dragging the server-side character over,
-        -- so the position is kept and sticks when released.
-        local pxy = findProxy()
-        if not pxy then pxy = glideProxy() end
-        local holdSpeed = hum.WalkSpeed
-        if not (holdSpeed and holdSpeed > 0) then holdSpeed = 24 end
-        holdSpeed = math.min(holdSpeed, 50)
-        local holdCFrame = CFrame.new(goal) * root.CFrame.Rotation
-        local freezeStarted = os.clock()
-        local lastFire = 0
-        env.SwimMethod = true
-        pcall(function() hum:ChangeState(Enum.HumanoidStateType.FallingDown) end)
-        while active() and os.clock() - freezeStarted < 60 do
-            local now = os.clock()
-            if pxy and not (pxy.Parent and flat(pxy.Position, goal) < 6) then
-                local fromPos = pxy.Parent and pxy.Position or root.Position
-                local to = Vector3.new(goal.X - fromPos.X, 0, goal.Z - fromPos.Z)
-                if to.Magnitude > 0.1 then
-                    local dir = to.Unit
-                    local gpart, gbody = glideProxy()
-                    wroteVel = true
-                    pcall(function()
-                        if gbody and gbody.Parent then
-                            local old = gbody.Velocity
-                            gbody.Velocity = Vector3.new(dir.X * holdSpeed, old.Y, dir.Z * holdSpeed)
-                        elseif gpart then
-                            local old = gpart.AssemblyLinearVelocity
-                            gpart.AssemblyLinearVelocity = Vector3.new(dir.X * holdSpeed, old.Y, dir.Z * holdSpeed)
-                        end
-                    end)
-                    if now - lastFire >= 0.1 then
-                        lastFire = now
-                        local r = findRemote()
-                        if r then pcall(function() r:FireServer(dir * holdSpeed) end) end
+    local function proxyThere()
+        local pp = proxyPos()
+        return flat(pp, goal) < 8 and math.abs(pp.Y - goal.Y) < 14
+    end
+    -- Real key presses drive the local character (the game's input
+    -- handling reads the keyboard), and the MoveDirection heading
+    -- remote drives the server-side character. Both are fed every
+    -- frame until the SERVER-side character arrives; stopping when
+    -- only the client character arrives is what snapped you back.
+    local vim, uis
+    pcall(function() vim = game:GetService("VirtualInputManager") end)
+    pcall(function() uis = game:GetService("UserInputService") end)
+    local keyState = env.__TB3TpKeyState
+    if type(keyState) ~= "table" then
+        keyState = {[Enum.KeyCode.W] = false, [Enum.KeyCode.A] = false, [Enum.KeyCode.S] = false, [Enum.KeyCode.D] = false}
+        env.__TB3TpKeyState = keyState
+    end
+    local function setKey(code, down)
+        if keyState[code] == down then return end
+        keyState[code] = down
+        if vim then pcall(function() vim:SendKeyEvent(down, code, false) end) end
+    end
+    local function releaseKeys()
+        for code in pairs(keyState) do setKey(code, false) end
+    end
+    local function driveKeys(dirRoot)
+        if not vim then return end
+        local typing = false
+        if uis then pcall(function() typing = uis:GetFocusedTextBox() ~= nil end) end
+        if typing then releaseKeys(); return end
+        local cam = workspace.CurrentCamera
+        if not cam then return end
+        local fwd = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
+        if fwd.Magnitude < 0.01 then return end
+        fwd = fwd.Unit
+        local right = Vector3.new(-fwd.Z, 0, fwd.X)
+        local f = dirRoot:Dot(fwd)
+        local r = dirRoot:Dot(right)
+        setKey(Enum.KeyCode.W, f > 0.38)
+        setKey(Enum.KeyCode.S, f < -0.38)
+        setKey(Enum.KeyCode.D, r > 0.38)
+        setKey(Enum.KeyCode.A, r < -0.38)
+    end
+    local function stopDrive()
+        releaseKeys()
+        velocityStop()
+        local r = findRemote()
+        if r then pcall(function() r:FireServer(Vector3.zero) end) end
+        pcall(function() hum:Move(Vector3.zero, false) end)
+    end
+    local function dragProxy()
+        local started = os.clock()
+        local lastPos = proxyPos()
+        local lastCheck = started
+        local stucks = 0
+        while active() and os.clock() - started < 40 do
+            if proxyThere() then return true end
+            local pp = proxyPos()
+            local toP = Vector3.new(goal.X - pp.X, 0, goal.Z - pp.Z)
+            local distP = toP.Magnitude
+            -- Server-side character: heading remote fired every frame
+            -- (real walking fires it per physics tick), plus a mover
+            -- velocity write for boost.
+            if distP > 0.1 then
+                local dirP = toP.Unit
+                local remote = findRemote()
+                if remote then pcall(function() remote:FireServer(dirP) end) end
+                local speed = math.clamp(distP * 5, 80, 1500)
+                local gpart, gbody = glideProxy()
+                wroteVel = true
+                pcall(function()
+                    if gbody and gbody.Parent then
+                        local old = gbody.Velocity
+                        gbody.Velocity = Vector3.new(dirP.X * speed, old.Y, dirP.Z * speed)
+                    elseif gpart then
+                        local old = gpart.AssemblyLinearVelocity
+                        gpart.AssemblyLinearVelocity = Vector3.new(dirP.X * speed, old.Y, dirP.Z * speed)
                     end
-                end
+                    local ap = findProxy()
+                    if ap and ap.Parent and ap ~= gpart then
+                        local old = ap.AssemblyLinearVelocity
+                        ap.AssemblyLinearVelocity = Vector3.new(dirP.X * speed, old.Y, dirP.Z * speed)
+                    end
+                end)
             end
-            root.CFrame = holdCFrame
-            root.AssemblyLinearVelocity = Vector3.zero
+            -- Client character: walk it there with real keys + Move.
+            -- Keys keep firing toward the goal even after the client
+            -- character arrives if needed -- no: once it is there,
+            -- keys stop but the remote above keeps driving the
+            -- server-side character until that one arrives too.
+            local toR = Vector3.new(goal.X - root.Position.X, 0, goal.Z - root.Position.Z)
+            if toR.Magnitude > 4 then
+                local dirR = toR.Unit
+                pcall(function() hum:Move(dirR, false) end)
+                driveKeys(dirR)
+            else
+                releaseKeys()
+                pcall(function() hum:Move(Vector3.zero, false) end)
+            end
+            -- Glue the client character to the server-side one so
+            -- you travel together and arrive together.
+            pcall(function()
+                root.CFrame = CFrame.new(pp) * root.CFrame.Rotation
+                root.AssemblyLinearVelocity = Vector3.zero
+            end)
+            local nowCheck = os.clock()
+            if nowCheck - lastCheck >= 2.5 then
+                if flat(proxyPos(), lastPos) < 3 and not proxyThere() then
+                    stucks += 1
+                    pcall(function() hum.Jump = true end)
+                    if stucks >= 3 then return false end
+                else
+                    stucks = 0
+                end
+                lastPos = proxyPos()
+                lastCheck = nowCheck
+            end
             task.wait()
         end
-        velocityStop()
-        local r0 = findRemote()
-        if r0 then pcall(function() r0:FireServer(Vector3.zero) end) end
-        if env.OregonnTB3TpId == id then
-            pcall(function() hum:ChangeState(Enum.HumanoidStateType.GettingUp) end)
-            env.SwimMethod = false
-            arrived = there()
-        end
+        return proxyThere()
     end
+
+    if active() and not proxyThere() then
+        dragProxy()
+    end
+    stopDrive()
+    if active() then
+        tryPlant()
+    end
+    local arrived = false
     if env.OregonnTB3TpId == id then
-        if arrived then
-            -- Verify the position held after the game's check tick.
-            task.wait(1.2)
-            if env.OregonnTB3TpId == id then
-                if there() then
-                    say("Arrived.")
-                else
-                    say(("Moved back (%d studs away)."):format(math.floor(flat(root.Position, goal))))
-                    return false
-                end
+        -- Verify after the game's sync tick. The server-side character
+        -- decides whether walking snaps you back, so check that one.
+        task.wait(1.2)
+        if env.OregonnTB3TpId == id then
+            local pdist = math.floor(flat(proxyPos(), goal))
+            if there() and pdist < 8 then
+                arrived = true
+                say("Arrived.")
+            else
+                say(("Moved back (%d studs away)."):format(pdist))
             end
-        else
-            say(("Teleport failed (%d studs away)."):format(math.floor(flat(root.Position, goal))))
         end
     end
     return arrived
