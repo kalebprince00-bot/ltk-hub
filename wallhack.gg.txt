@@ -45017,15 +45017,6 @@ local function startJoinTB3SwimLoop()
     end)
 end
 local function teleportJoinSpotTB3(root,targetPosition,character,session)
-    do
-        local g = (type(getgenv) == "function" and getgenv()) or _G
-        local now = os.clock()
-        if not g.__PBTPNoticeAt or now - g.__PBTPNoticeAt > 6 then
-            g.__PBTPNoticeAt = now
-            pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title = "oregonn.fun", Text = "PB teleport doesn't work (causes stutter) - disabled.", Duration = 5}) end)
-        end
-        return false
-    end
     local char=root and root.Parent
     local hum=char and char:FindFirstChildOfClass("Humanoid")
     if not hum or not root or not targetPosition or not root.Parent then return false end
@@ -45136,7 +45127,13 @@ local function joinSpot()
             end
             return false
         end
-        -- PB teleport disabled (stutter): walk to the spot instead.
+        if not waitingOccupied then
+            say("TB3 teleporting to the open join spot...")
+            if not teleportJoinSpotTB3(r,spot.part.Position+Vector3.new(0,2,0),character,session) then
+                say("TB3 join-spot teleport failed or was cancelled."); return
+            end
+            tpCompleted=true
+        end
         if waitingOccupied then
             say("Walking up to the occupied spot; waiting for it to open.")
             while alive and session == walkGeneration and state.waitForOccupied and spot.part.Parent and gameCharacter(player) == character do
@@ -45158,6 +45155,10 @@ local function joinSpot()
                     end
                 else
                     if not tpCompleted then
+                        say("Spot opened; teleporting with TB3...")
+                        if not teleportJoinSpotTB3(r,spot.part.Position+Vector3.new(0,2,0),character,session) then
+                            say("TB3 join-spot teleport failed or was cancelled."); return
+                        end
                         tpCompleted=true
                     end
                     if tryJoinNearby() then say("Joined the spot."); return end
@@ -45363,7 +45364,7 @@ toggle("Infinite Jump", "infiniteJump")
 toggle("Walk Speed", "speed", function(on) local _, h = root(); if not on and h and owned[h] then h.WalkSpeed = owned[h]; owned[h] = nil end end)
 action("Speed: 24 / 32 / 40", function() state.speedValue = state.speedValue == 24 and 32 or (state.speedValue == 32 and 40 or 24); say("Walk speed set to " .. state.speedValue .. ".") end)
 action("Reset Camera", function() local _, h = root(); local camera = workspace.CurrentCamera; if h and camera then camera.CameraType = Enum.CameraType.Custom; camera.CameraSubject = h; say("Camera reset.") end end)
-action("Rejoin Server (BROKEN)", function() say("PB teleport doesn't work (causes stutter) - disabled.") end)
+action("Rejoin Server", function() game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, game.JobId, player) end)
 connect(player.Idled, function() if state.antiAfk then pcall(function() VirtualUser:CaptureController(); VirtualUser:ClickButton2(Vector2.new(0, 0)) end) end end)
 connect(UIS.JumpRequest, function() if state.infiniteJump then local _, h = root(); if h then h:ChangeState(Enum.HumanoidStateType.Jumping) end end end)
 local function cleanup()
@@ -74519,15 +74520,6 @@ local function startJoinTB3SwimLoop()
     end)
 end
 local function teleportJoinSpotTB3(root,targetPosition,character,session)
-    do
-        local g = (type(getgenv) == "function" and getgenv()) or _G
-        local now = os.clock()
-        if not g.__PBTPNoticeAt or now - g.__PBTPNoticeAt > 6 then
-            g.__PBTPNoticeAt = now
-            pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title = "oregonn.fun", Text = "PB teleport doesn't work (causes stutter) - disabled.", Duration = 5}) end)
-        end
-        return false
-    end
     local char=root and root.Parent
     local hum=char and char:FindFirstChildOfClass("Humanoid")
     if not hum or not root or not targetPosition or not root.Parent then return false end
@@ -74666,7 +74658,13 @@ local function joinSpot()
             end
             return false
         end
-        -- PB teleport disabled (stutter): walk to the spot instead.
+        if not waitingOccupied then
+            say("TB3 teleporting to the open join spot...")
+            if not teleportJoinSpotTB3(r,spot.part.Position+Vector3.new(0,2,0),character,session) then
+                say("TB3 join-spot teleport failed or was cancelled."); return
+            end
+            tpCompleted=true
+        end
         if waitingOccupied then
             say("Walking up to the occupied spot; waiting for it to open.")
             while alive and session == walkGeneration and state.waitForOccupied and spot.part.Parent and gameCharacter(player) == character do
@@ -74688,6 +74686,10 @@ local function joinSpot()
                     end
                 else
                     if not tpCompleted then
+                        say("Spot opened; teleporting with TB3...")
+                        if not teleportJoinSpotTB3(r,spot.part.Position+Vector3.new(0,2,0),character,session) then
+                            say("TB3 join-spot teleport failed or was cancelled."); return
+                        end
                         tpCompleted=true
                     end
                     if tryJoinNearby() then say("Joined the spot."); return end
@@ -74917,7 +74919,7 @@ toggle("Infinite Jump", "infiniteJump")
 toggle("Walk Speed", "speed", function(on) local _, h = root(); if not on and h and owned[h] then h.WalkSpeed = owned[h]; owned[h] = nil end end)
 action("Speed: 24 / 32 / 40", function() state.speedValue = state.speedValue == 24 and 32 or (state.speedValue == 32 and 40 or 24); say("Walk speed set to " .. state.speedValue .. ".") end)
 action("Reset Camera", function() local _, h = root(); local camera = workspace.CurrentCamera; if h and camera then camera.CameraType = Enum.CameraType.Custom; camera.CameraSubject = h; say("Camera reset.") end end)
-action("Rejoin Server (BROKEN)", function() say("PB teleport doesn't work (causes stutter) - disabled.") end)
+action("Rejoin Server", function() game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, game.JobId, player) end)
 connect(RunService.Heartbeat,function()
     if not alive or os.clock()-awayLast<.25 then return end
     awayLast=os.clock()
