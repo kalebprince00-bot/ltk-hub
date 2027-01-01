@@ -44634,7 +44634,7 @@ local function text(owner, caption, pos, size, px, bold)
     return t
 end
 local title = text(frame, "AUTO JOIN SPOT", UDim2.fromOffset(18, 10), UDim2.fromOffset(270, 26), 15, true)
-local subtitle = text(frame, "PRACTICAL BASKETBALL  /  OREGONN", UDim2.fromOffset(16, 36), UDim2.fromOffset(250, 16), 10, false)
+local subtitle = text(frame, "PRACTICAL BASKETBALL  /  OREGONN +TP", UDim2.fromOffset(16, 36), UDim2.fromOffset(250, 16), 10, false)
 subtitle.TextColor3 = Color3.fromRGB(124, 154, 192)
 local close = Instance.new("TextButton"); close.Name = "Close"; close.Text = "×"; close.Font = Enum.Font.GothamBold; close.TextSize = 21; close.TextColor3 = Color3.new(1, 1, 1); close.BackgroundColor3 = Color3.fromRGB(37, 51, 71); close.Size = UDim2.fromOffset(31, 31); close.Position = UDim2.fromOffset(333, 10); close.Parent = frame; corner(close, 7)
 local scroll = Instance.new("ScrollingFrame")
@@ -73987,7 +73987,7 @@ local function text(owner, caption, pos, size, px, bold)
     return t
 end
 local title = text(frame, "AUTO JOIN SPOT", UDim2.fromOffset(18, 10), UDim2.fromOffset(270, 26), 15, true)
-local subtitle = text(frame, "PRACTICAL BASKETBALL  /  OREGONN", UDim2.fromOffset(16, 36), UDim2.fromOffset(250, 16), 10, false)
+local subtitle = text(frame, "PRACTICAL BASKETBALL  /  OREGONN +TP", UDim2.fromOffset(16, 36), UDim2.fromOffset(250, 16), 10, false)
 subtitle.TextColor3 = Color3.fromRGB(124, 154, 192)
 local close = Instance.new("TextButton"); close.Name = "Close"; close.Text = "×"; close.Font = Enum.Font.GothamBold; close.TextSize = 21; close.TextColor3 = Color3.new(1, 1, 1); close.BackgroundColor3 = Color3.fromRGB(37, 51, 71); close.Size = UDim2.fromOffset(31, 31); close.Position = UDim2.fromOffset(333, 10); close.Parent = frame; corner(close, 7)
 local scroll = Instance.new("ScrollingFrame")
